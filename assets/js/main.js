@@ -461,15 +461,24 @@
     s.async = true; s.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
     document.head.appendChild(s);
   }
+  /* GA4 via forms.alexweb.be/ga.js (data-banner="off"): deze popup beslist. */
+  function tellGa(yes) {
+    var c = window.AlexWebConsent;
+    if (c) { if (yes) c.accept(); else c.refuse(); }
+    else if (yes) window.addEventListener('load', function () { if (window.AlexWebConsent) window.AlexWebConsent.accept(); });
+  }
   function initCookies() {
     var popup = $('[data-cookie-popup]');
     var consent = getCookie('CookieConsent');
-    if (consent === 'true') loadGtm();
+    if (consent === 'true') { loadGtm(); tellGa(true); }
+    $$('[data-cookie-reopen]').forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); if (popup) slide(popup, true); });
+    });
     if (!popup) return;
     if (consent === '') popup.style.display = 'block';
     function hide() { slide(popup, false); }
     $$('[data-cookie-accept-all]', popup).forEach(function (b) {
-      b.addEventListener('click', function (e) { e.preventDefault(); setCookie('CookieConsent', 'true'); loadGtm(); hide(); });
+      b.addEventListener('click', function (e) { e.preventDefault(); setCookie('CookieConsent', 'true'); loadGtm(); tellGa(true); hide(); });
     });
     $$('[data-cookie-edit]', popup).forEach(function (b) {
       b.addEventListener('click', function (e) {
@@ -484,6 +493,7 @@
         var track = $('[data-cookie-tracking-check]', popup).checked;
         setCookie('CookieConsent', track ? 'true' : 'false');
         if (track) loadGtm();
+        tellGa(track);
         hide();
       });
     });

@@ -326,6 +326,7 @@ def build_page(slug, h):
     h = re.sub(r'<link property=["\']stylesheet["\'] rel="stylesheet" href="/css/style.min.css(?:\?\d+)?"\s*/?>',
                '<link rel="stylesheet" href="%sassets/css/style.css">' % ('' if prefix == './' else prefix), h)
     h = h.replace('</body>', '<script src="%sassets/js/main.js" defer></script>\n</body>' % ('' if prefix == './' else prefix))
+    h = add_meting(h)
 
     # tidy runs of blank lines left behind by removed blocks
     h = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)+', '\n\n', h)
@@ -335,6 +336,27 @@ def build_page(slug, h):
     with open(out, 'w', encoding='utf-8') as f:
         f.write(h)
     return page_path
+
+
+# ---------------------------------------------------------------- meting (AlexWeb)
+# Search Console-verificatie, GA4 via forms.alexweb.be/ga.js (pas na "Tracking cookies" in de
+# eigen cookiepopup: data-banner="off", main.js roept AlexWebConsent.accept/refuse aan),
+# klikteller track.js, en een footerlink die de cookiepopup opnieuw opent.
+METING_HEAD = (
+    '<meta name="google-site-verification" content="1WtXx3DNVA5Ytv8Glgi5K3Lvcs4-Q2KqSXe280dW28U">\n'
+    '<script src="https://forms.alexweb.be/ga.js" data-ga="G-0ZSMTBGYXZ" data-banner="off" defer></script>\n'
+    '<script src="https://forms.alexweb.be/track.js" defer></script>\n'
+)
+
+
+def add_meting(h):
+    if 'forms.alexweb.be/ga.js' not in h:
+        h = h.replace('</head>', METING_HEAD + '</head>', 1)
+    if 'data-cookie-reopen' not in h:
+        h = re.sub(r'(<a href="[^"]*privacy/" title="Privacy"><span>Privacy</span></a>)',
+                   r'\1\n            <a href="#" data-cookie-reopen title="Cookie-instellingen"><span>Cookie-instellingen</span></a>',
+                   h, count=1)
+    return h
 
 
 # ---------------------------------------------------------------- CSS
